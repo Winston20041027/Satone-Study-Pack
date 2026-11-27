@@ -1,9 +1,9 @@
-param([Parameter(Mandatory=$true)][string]$GamePath)
+﻿param([Parameter(Mandatory=$true)][string]$GamePath)
 $ErrorActionPreference='Stop'
 $root=Split-Path $PSScriptRoot -Parent
 $managed=Join-Path $GamePath 'Chill With You_Data/Managed'
 $argsList=@('/nologo','/noconfig','/target:library','/optimize+','/nostdlib+',('/out:'+(Join-Path $root 'payload/StudySupervisor.dll')))
-foreach($name in @('mscorlib.dll','System.dll','System.Core.dll','System.Drawing.dll','netstandard.dll')) {if(Test-Path (Join-Path $managed $name)) {$argsList+=('/reference:'+(Join-Path $managed $name))}}
+foreach($name in @('mscorlib.dll','System.dll','System.Core.dll','System.Drawing.dll','netstandard.dll','Unity.TextMeshPro.dll')) {if(Test-Path (Join-Path $managed $name)) {$argsList+=('/reference:'+(Join-Path $managed $name))}}
 Get-ChildItem $managed -Filter 'UnityEngine*.dll' | ForEach-Object {$argsList+=('/reference:'+ $_.FullName)}
 foreach($p in @('BepInEx/core/BepInEx.dll','BepInEx/core/0Harmony.dll','BepInEx/plugins/AIChat.dll','BepInEx/plugins/Newtonsoft.Json.dll')) {$argsList+=('/reference:'+(Join-Path $GamePath $p))}
 Get-ChildItem "$root/src/StudySupervisor" -Filter '*.cs' | ForEach-Object {$argsList+=$_.FullName}

@@ -22,7 +22,7 @@ namespace StudySupervisor {
    return manualLook!=null && returnLook!=null && requestIdField!=null && scenarioField!=null && heroineField!=null && scenarioPlaying!=null && currentState!=null;
   }
   bool CanObserve() {
-   if(lookService==null || Time.realtimeSinceStartup-lookSeen>2 || previewOpen) return false;
+   if(lookService==null || Time.realtimeSinceStartup-lookSeen>2 || previewOpen || SettingsVisible || panel) return false;
    try {
     var scenario=scenarioField.GetValue(lookService);var heroine=heroineField.GetValue(lookService);
     if(scenario==null || heroine==null || (bool)scenarioPlaying.Invoke(scenario,null)) return false;

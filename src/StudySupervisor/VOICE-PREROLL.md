@@ -1,0 +1,13 @@
+# Continuous microphone onset protection
+
+AIChat's VoiceActivityDetector counts above-threshold frames while Idle but only creates its speech buffer when minimum speech duration is confirmed. It appends only that final confirmation frame. At default settings this loses roughly the first 0.2 seconds of detected speech. This is a recording-boundary defect independent of SenseVoice accuracy.
+
+VoicePreroll patches ProcessFrame with a per-detector weakly held history. Idle samples are retained for at least 500 ms (or the configured confirmation interval plus 200 ms, capped at two seconds). At Idle -> Speech, preceding samples are prepended to the original buffer, excluding the triggering frame already present. During speech the extra history is cleared. Reset removes history, preventing carryover between calls or pauses. No microphone audio is written to disk.
+
+Threshold values, original trailing silence, ASR model and automatic language selection are unchanged. This fixes confirmed audio-boundary defects; it cannot guarantee all recognition errors are solved.
+
+The temporary VoicePrerollProbe uses real AIChat VAD with generated constant-amplitude frames, checking exact samples, reset isolation, noise rejection, bounded history and successive utterances. It derives actual frame length and silence count: float-to-int rounding can yield 319 instead of 320 samples at 16 kHz / 20 ms. Supplying 320 samples makes the original Process count a one-sample remainder as another full frame, accelerating silence/end detection.
+
+For reported missing endings, a Process prefix now carries incomplete input frames until the next microphone read. Only whole frames reach the existing detector, so silence counts represent actual elapsed audio duration. Reset clears the pending partial frame too. Additional tests use irregular chunks of 137, 1, 319, 29 and 71 samples and verify no early finalization or loss of quiet ending samples. This adds at most one frame (roughly 20 ms) buffering, without changing the configured silence threshold. Never ship the probe DLL.
+
+The SenseVoice adapter now uses Silero VAD only as an all-silence rejection gate and decodes the complete accepted recording. It no longer crops around speech spans or forces eight-second speech chunks. Quiet endings, short internal pauses and mixed-language context stay in the decoder input. `test_sensevoice_boundaries.py` passes four waveform-level tests: quiet onset/tail retained, multiple VAD spans do not split/duplicate input, silence rejected, resampling keeps duration. These are audio-preservation tests, not claims of measured word-error-rate improvement; real speech still needs user verification.

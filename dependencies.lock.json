@@ -1,58 +1,37 @@
-﻿{
-    "version":  "0.3.0",
-    "downloads":  {
-                      "bepinex":  {
-                                      "url":  "https://github.com/BepInEx/BepInEx/releases/download/v5.4.23.4/BepInEx_win_x64_5.4.23.4.zip",
-                                      "sha256":  "f881201b79da03e513bf97cdf39607ffa7f9e0d31a519b1aeeca8eb60f8309e7",
-                                      "file":  "BepInEx.zip"
-                                  },
-                      "aichat":  {
-                                     "url":  "https://github.com/qzrs777/AIChat/releases/download/1.11.0/AIChatMod.zip",
-                                     "sha256":  "ca3b13f071f2ed45c55b94877c5648ed6a2a53854daee6272005ae9ae0aa8cb7",
-                                     "file":  "AIChatMod-1.11.0.zip"
-                                 },
-                      "window":  {
-                                     "url":  "https://github.com/Small-tailqwq/iGPUSaviorMod/releases/download/v1.9.3/iGPU.Savior.dll",
-                                     "sha256":  "4d9bfa7b191ca5e482db36e9bfa65f600ba7980adbaab454df1ddb5f8adf5488",
-                                     "file":  "iGPU.Savior.dll"
-                                 },
-                      "extractor":  {
-                                        "url":  "https://github.com/ip7z/7zip/releases/download/26.06/7zr.exe",
-                                        "sha256":  "e80db2dad715a6c5adabe292d31ed54e11f4e9b99ca349827b50573b175891bc",
-                                        "file":  "7zr.exe"
-                                    },
-                      "voice":  {
-                                    "url":  "https://huggingface.co/lj1995/GPT-SoVITS-windows-package/resolve/c8b61d4f627d1f02e74c1ba158a4844051d2289f/GPT-SoVITS-v2pro-20250604.7z",
-                                    "sha256":  "bd60d0796553ff05d8568136e199c13e0dc22ebe2ed24273134e34ed6f215cd6",
-                                    "file":  "GPT-SoVITS-v2pro-20250604.7z"
-                                }
-                  },
-    "asr":  [
-                {
-                    "file":  "config.json",
-                    "url":  "https://huggingface.co/mobiuslabsgmbh/faster-whisper-large-v3-turbo/resolve/0a363e9161cbc7ed1431c9597a8ceaf0c4f78fcf/config.json",
-                    "sha256":  "b0253ea6c0d3bea6b1e19e91a02acfd3b53f4467362efcb5a3e6b16c9b3a9b7e"
-                },
-                {
-                    "file":  "model.bin",
-                    "url":  "https://huggingface.co/mobiuslabsgmbh/faster-whisper-large-v3-turbo/resolve/0a363e9161cbc7ed1431c9597a8ceaf0c4f78fcf/model.bin",
-                    "sha256":  "e76620f83d5f5b69efd3d87e3dc180c1bd21df9fbebacfd4335e5e1efcc018da"
-                },
-                {
-                    "file":  "preprocessor_config.json",
-                    "url":  "https://huggingface.co/mobiuslabsgmbh/faster-whisper-large-v3-turbo/resolve/0a363e9161cbc7ed1431c9597a8ceaf0c4f78fcf/preprocessor_config.json",
-                    "sha256":  "7ccc62c6f2765af1f3b46c00c9b5894426835a05021c8b9c01eecb6dfb542711"
-                },
-                {
-                    "file":  "tokenizer.json",
-                    "url":  "https://huggingface.co/mobiuslabsgmbh/faster-whisper-large-v3-turbo/resolve/0a363e9161cbc7ed1431c9597a8ceaf0c4f78fcf/tokenizer.json",
-                    "sha256":  "297b13372ac43916285644fb9687add3cc62ee2a1adb60da3dc25cc94c1871fd"
-                },
-                {
-                    "file":  "vocabulary.json",
-                    "url":  "https://huggingface.co/mobiuslabsgmbh/faster-whisper-large-v3-turbo/resolve/0a363e9161cbc7ed1431c9597a8ceaf0c4f78fcf/vocabulary.json",
-                    "sha256":  "c69260f2ab26d659b7c398f9a2b2b48ed0df16c3b47d7326782fd9cba71690c1"
-                }
-            ],
-    "payload_sha256":  "84326402c3a88e28faa2a3e93c8f3d94045a95a4a21df99d83053a7dc23c4452"
+{
+  "version": "0.4.0",
+  "downloads": {
+    "bepinex": {
+      "url": "https://github.com/BepInEx/BepInEx/releases/download/v5.4.23.4/BepInEx_win_x64_5.4.23.4.zip",
+      "sha256": "f881201b79da03e513bf97cdf39607ffa7f9e0d31a519b1aeeca8eb60f8309e7",
+      "file": "BepInEx.zip"
+    },
+    "aichat": {
+      "url": "https://github.com/qzrs777/AIChat/releases/download/1.11.0/AIChatMod.zip",
+      "sha256": "ca3b13f071f2ed45c55b94877c5648ed6a2a53854daee6272005ae9ae0aa8cb7",
+      "file": "AIChatMod-1.11.0.zip"
+    },
+    "window": {
+      "url": "https://github.com/Small-tailqwq/iGPUSaviorMod/releases/download/v1.9.3/iGPU.Savior.dll",
+      "sha256": "4d9bfa7b191ca5e482db36e9bfa65f600ba7980adbaab454df1ddb5f8adf5488",
+      "file": "iGPU.Savior.dll"
+    },
+    "extractor": {
+      "url": "https://github.com/ip7z/7zip/releases/download/26.06/7zr.exe",
+      "sha256": "e80db2dad715a6c5adabe292d31ed54e11f4e9b99ca349827b50573b175891bc",
+      "file": "7zr.exe"
+    },
+    "voice": {
+      "url": "https://huggingface.co/lj1995/GPT-SoVITS-windows-package/resolve/c8b61d4f627d1f02e74c1ba158a4844051d2289f/GPT-SoVITS-v2pro-20250604.7z",
+      "sha256": "bd60d0796553ff05d8568136e199c13e0dc22ebe2ed24273134e34ed6f215cd6",
+      "file": "GPT-SoVITS-v2pro-20250604.7z"
+    },
+    "funasr": {
+      "url": "https://github.com/k2-fsa/sherpa-onnx/releases/download/asr-models/sherpa-onnx-funasr-nano-int8-2025-12-30.tar.bz2",
+      "sha256": "eb43d7ccc2e86b243f6a03b7df361033dda66db9523d1a92bf6aca2b50c9476b",
+      "file": "funasr-nano-int8.tar.bz2"
+    }
+  },
+  "payload_sha256": "b36557a8c5a25f675ce011820b2f9c7c3235284208c355f28473f2534fabc478",
+  "asr_backend": "funasr-nano"
 }

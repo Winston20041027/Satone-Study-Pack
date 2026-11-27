@@ -20,6 +20,16 @@ def patch_api(text, model_path, cuda):
         if text.count(old) != 1:
             raise ValueError('Unexpected upstream API layout; refusing an unverified patch')
         text = text.replace(old, new)
+    start = text.index('asr_model_size = ')
+    end = text.index('APP = FastAPI()', start)
+    text = text[:start] + '''from asr_backend_loader import load_asr
+try:
+    asr_model = load_asr(now_dir)
+except Exception as e:
+    print(f"ASR backend initialization failed: {type(e).__name__}: {e}", flush=True)
+    asr_model = None
+
+''' + text[end:]
     ast.parse(text)
     return text
 
@@ -37,10 +47,12 @@ def main():
     data['custom'].update(device='cuda' if cuda else 'cpu', is_half=cuda)
     cfg.write_text(yaml.safe_dump(data, allow_unicode=True), encoding='utf-8')
     # Validate actual model loading (no microphone recording and no API request).
-    from faster_whisper import WhisperModel
-    WhisperModel(str(models), device='cuda' if cuda else 'cpu', compute_type='int8_float16' if cuda else 'int8')
-    print('Voice configured; ASR model load OK; device=' + ('cuda' if cuda else 'cpu'))
+    from funasr_nano_backend import FunASRNanoBackend
+    FunASRNanoBackend(models)
+    print('Voice configured; Fun-ASR-Nano CPU load OK; TTS device=' + ('cuda' if cuda else 'cpu'))
 
 
 if __name__ == '__main__':
     main()
+
+

@@ -1,4 +1,4 @@
-param([string]$GamePath,[string]$CachePath=(Join-Path $env:LOCALAPPDATA 'SatoneStudyPack/cache'),[switch]$WithVoice,[switch]$NoPrompt,[switch]$PlanOnly)
+param([string]$GamePath,[string]$CachePath=(Join-Path $env:LOCALAPPDATA 'SatoneStudyPack/cache'),[switch]$WithVoice,[switch]$WithCompanion,[switch]$NoPrompt,[switch]$PlanOnly)
 $ErrorActionPreference='Stop'
 . "$PSScriptRoot/scripts/Installer.Core.ps1"
 if(-not $PSBoundParameters.ContainsKey('CachePath') -and (Test-Path "$PSScriptRoot/offline/dependencies")) {$CachePath=Join-Path $PSScriptRoot 'offline/dependencies'}
@@ -13,7 +13,7 @@ try {
  if($PlanOnly) {
   if(-not (Test-Path (Join-Path $GamePath 'Chill With You.exe'))) {throw 'Game folder not found.'}
   Write-Host "Plan only: $GamePath"
-  Write-Host 'Install BepInEx 5 (if missing), AIChat 1.11.0, iGPUSavior 1.9.3, StudySupervisor 0.3.0.'
+  Write-Host 'Install BepInEx 5 (if missing), AIChat 1.11.0, iGPUSavior 1.9.3, StudySupervisor 0.4.0.'
   Write-Host 'Preserve existing configuration; new supervision/camera/screen settings are OFF.'
   Write-Host "Optional voice download: $WithVoice. No files changed."
   exit 0
@@ -23,11 +23,12 @@ try {
  $manifest=Get-Content "$PSScriptRoot/dependencies.lock.json" -Raw | ConvertFrom-Json
  if((Get-FileHash "$PSScriptRoot/payload/StudySupervisor.dll").Hash -ine $manifest.payload_sha256) {throw 'Bundled plugin checksum mismatch. Download a fresh release.'}
  $apiKey=$null;$modelName=$null
- Write-Host "Satone Study Pack 0.3.0`nGame: $GamePath"
+ Write-Host "Satone Study Pack 0.4.0`nGame: $GamePath"
  Write-Host 'Existing mod files are backed up before replacement. Existing settings are retained.'
  if(-not $NoPrompt) {
   if((Read-Host 'Install here? [Y/n]') -match '^[nN]') {exit 0}
   if(-not $WithVoice) {$WithVoice=(Read-Host 'Also install Japanese voice + Chinese/Japanese/English ASR? About 10 GB download, 30 GB free space recommended. [y/N]') -match '^[yY]'}
+  if(-not $WithCompanion) {$WithCompanion=(Read-Host 'Also install optional memory and weather service? Disabled until you enable it in settings. [y/N]') -match '^[yY]'}
   if(-not (Test-Path (Join-Path $GamePath 'BepInEx/config/com.username.chillaimod.cfg'))) {
    Write-Host 'Optional: enter your own OpenAI API key locally (hidden). Enter skips; configure it in F9 later. No key is sent by the installer.'
    $secure=Read-Host -AsSecureString 'API key'
@@ -102,7 +103,10 @@ try {
   Undo-InstallTransaction
   throw
  } finally {$apiKey=$null}
- Write-Host 'Start the game with Steam. F9/F10: chat settings. F3: small window. F6: supervision.'
+ if($WithCompanion) {
+  & "$PSScriptRoot/scripts/Install-Companion.ps1" -GamePath $GamePath
+ }
+ Write-Host 'Start the game with Steam. F6: unified mod settings. F3: small window. Chat/voice buttons are in the game HUD.'
  Write-Host 'In F6, choose camera and/or screen, then enable supervision. Selected images are sent to api.openai.com and billed to your API account. All extended displays are included. Images are not saved by this plugin.'
  Write-Host 'Local config/backups may contain your key. Never upload them. The installer never uploads your files.'
 } catch {Write-Host ('Install failed: '+$_.Exception.Message) -ForegroundColor Red;exit 1}

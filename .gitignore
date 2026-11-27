@@ -17,3 +17,7 @@ __pycache__/
 *.pth
 .satone-study-pack/
 SatoneStudyPack-Voice/
+SatoneStudyPack-Companion/
+personal/
+*.sqlite3
+*.sqlite3-*

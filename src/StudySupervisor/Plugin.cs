@@ -16,9 +16,17 @@ using AIChat.Interop;
 using Drawing = System.Drawing;
 
 namespace StudySupervisor {
- [BepInPlugin("local.satone.studysupervisor", "Satone Study Supervisor", "0.3.0")]
+ [BepInPlugin("local.satone.studysupervisor", "Satone Study Supervisor", "0.4.0")]
  public partial class Plugin : BaseUnityPlugin {
   internal static Plugin Self;
+  internal Companion companion;
+  internal IAIChatPublicApi CompanionChat {get {return Chat;}}
+  internal bool CompanionCanTalk {
+   get {
+    if(timer==null || Time.realtimeSinceStartup-timerSeen>2 || Working() || panel || SettingsVisible || pending || previewOpen || lookService==null) return false;
+    try {var scenario=scenarioField.GetValue(lookService);return scenario!=null && !(bool)scenarioPlaying.Invoke(scenario,null);} catch {return false;}
+   }
+  }
   Harmony harmony; object timer; float timerSeen;
   bool wasWorking, pending, panel; float nextCheck, nextReminder; int epoch, checks, reminders;
   string status="等待开始专注计时", goal="学习、阅读、编程或完成当前任务";
@@ -31,6 +39,9 @@ namespace StudySupervisor {
   IAIChatPublicApi Chat { get { foreach(var p in Chainloader.PluginInfos.Values) { var a=p.Instance as IAIChatPublicApi; if(a!=null) return a; } return null; } }
   void Awake() {
    Self=this;
+   showYellowHints=Config.Bind("ChatUI","ShowYellowStatusHints",false,"显示 AIChat 的黄色思考/发送状态提示；不影响对白字幕和错误提示。");
+   selectedMicrophone=Config.Bind("Voice","MicrophoneDevice","","语音聊天和本机测试使用的麦克风名称；空值使用默认设备。");
+   companion=gameObject.AddComponent<Companion>();companion.Initialize(this);
    enabled=Config.Bind("Supervision","Enabled",false,"仅专注期间定时让聪音回头检查；F6 面板可随时关闭。");
    cameraEnabled=Config.Bind("Capture","Camera",false,"允许回头巡查时读取摄像头单帧并发送至 OpenAI。");
    screenEnabled=Config.Bind("Capture","Screen",false,"允许读取所有已启用显示器的可见画面并发送至 OpenAI；不保存图片。");
@@ -44,6 +55,11 @@ namespace StudySupervisor {
    workingMethod=AccessTools.Method(timerType,"IsWorkTimerRunning"); gazeWeight=AccessTools.Field(lookType,"_lookAtWeight");
    if(workingMethod==null || gazeWeight==null || !SetupScheduledLook(lookType)) { status="游戏接口不兼容，未启用采集"; Logger.LogError(status); return; }
    harmony=new Harmony("local.satone.studysupervisor");
+   SetupMicrophoneSelection();
+   try {VoicePreroll.Install(harmony);Logger.LogInfo("Voice onset protection ready: buffered detection frames and 500ms minimum preroll.");}
+   catch(Exception ex) {Logger.LogError("Voice onset protection unavailable: "+ex.GetType().Name);}
+   SetupSpeechAnimation();
+   SetupGameCommands();
    harmony.Patch(AccessTools.Method(timerType,"Update"),postfix:new HarmonyMethod(typeof(Plugin),"TimerTick"));
    harmony.Patch(AccessTools.Method(lookType,"ManualLateUpdate"),postfix:new HarmonyMethod(typeof(Plugin),"LookTick"));
    Logger.LogInfo("Ready: scheduled work-only gaze checks; interval="+Interval+"s; quiet unless clearly distracted; F6 settings.");
@@ -58,7 +74,14 @@ namespace StudySupervisor {
    try {return (bool)workingMethod.Invoke(timer,null);} catch {return false;}
   }
   void Update() {
-   if(Input.GetKeyDown(KeyCode.F6)) panel=!panel;
+   UpdateSpeechAnimation();
+   UpdateSpeechWait();
+   UpdateWindowAudio();
+   UpdateSettings();
+   UpdateMicrophoneTest();
+   UpdateVoiceLauncher();
+   UpdateChatComposer();
+   if(HudSceneReady && Input.GetKeyDown(KeyCode.F6) && !ToggleUnifiedSettings()) panel=!panel;
    UpdatePreview();
    bool work=Working();
    if(wasWorking && !work) Cancel("暂停或休息：停止巡查");
@@ -174,7 +197,7 @@ namespace StudySupervisor {
    var tex=new Texture2D(webcam.width,webcam.height,TextureFormat.RGB24,false);
    try {tex.SetPixels32(webcam.GetPixels32());tex.Apply();return tex.EncodeToJPG(75);} finally {Destroy(tex);}
   }
-  void OnDestroy() {Cancel("已退出");DisposeUI();if(harmony!=null) harmony.UnpatchSelf();Self=null;}
-  void OnApplicationQuit() {Cancel("游戏退出");}
+  void OnDestroy() {EndGameCommand();DisposeSpeechWait();ReleaseSpeech();Cancel("已退出");DisposeWindowAudio();DisposeVoiceLauncher();DisposeUI();if(harmony!=null) harmony.UnpatchSelf();Self=null;}
+  void OnApplicationQuit() {EndGameCommand();DisposeSpeechWait();ReleaseSpeech();StopMicrophoneTest();Cancel("游戏退出");DisposeWindowAudio();}
  }
 }

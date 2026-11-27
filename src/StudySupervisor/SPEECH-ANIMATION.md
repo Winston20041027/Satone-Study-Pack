@@ -1,0 +1,27 @@
+# Coordinated AI speech
+
+AIChat's PlayNativeAnimation previously selected body IDs from unrelated desk, tea, book and story poses while the native HeroineAI kept updating. Craft evidence: ev_3f2edd411ea8871620623afee9ea1b6a42be387ac096778c553a56c89050d340. Native interaction lifecycle and guards: ev_8574f20fd17284e80e618ffd6c50be2f50dce8308d999ed75cd1ded506199be7.
+
+SpeechAnimation.cs replaces that coroutine. It waits for a known settled activity, IsPossibleClickHeroineReaction, finished native voice, and no scenario. It enters the native click interaction, selects a location-compatible neutral conversation pose, and requests gaze with request-ID ownership. After 0.85 seconds for transition it plays the existing AIChat audio and enables the native talking mouth parameter. Random emotion body animations are intentionally omitted; dialogue/personality and voice generation are unchanged.
+
+The native AI update is suspended only while our interaction owns ClickHeroine or the captured reading state, without changing the global AI-enabled setting. Normal seated-conversation completion calls native OnEndClickHeroineReaction to resume activity; reading completion does not change state. Interrupt/cleanup hooks, a coroutine heartbeat watchdog, and teardown release ownership. A newer native interaction preempts speech; restoration never overwrites a newer native scenario/state or gaze request. Replies waiting longer than 30 seconds keep their subtitles and skip voice rather than forcing an interruption. Original subtitle presentation starts before this coroutine, so subtitles can precede deferred audio.
+
+## Reply while reading, using a computer or writing
+
+WorkBook, BreakReadBook, BedWorkReadBook, WorkPC, WorkReport and BedWorkLaptop keep their native body/prop animation during AI replies. This branch does not enter ClickHeroine, change body animation, request player gaze or restart the activity afterward. Animator playback continues; only native AI action scheduling is briefly held. The existing audio source and native talking-mouth parameter drive the reply. The activity must be settled with no queued native transition before acquisition. Interruption clears audio/mouth and releases the scheduling hold. A newer native state/scenario preempts it; the mouth flag is cleared only when no newer native voice owns it. Window/chair movement keeps the previous wait-and-reply behavior.
+
+`tests/ReadingSpeechProbe.cs` is a temporary runtime probe using a synthetic clip, checking real WorkBook/BreakReadBook/WorkPC/WorkReport states, no body/click/gaze requests, advancing Animator time, mouth start/stop, interruption and native takeover. Bed reading/laptop states are classified but not forced for the test.
+
+Runtime result: 32 checks passed after adding computer/writing coverage (game-root `ModIntegration/reading-speech-probe.txt`); temporary DLL removed after validation.
+
+Runtime regression on 2026-11-28 passed nine assertions using a separate temporary BepInEx probe and a silent local AudioClip, without API calls. Tested from BreakTeaTime: simulated busy gate defers playback, safe acquisition, untouched AI-enabled flag, normal return to BreakTeaTime, second reply, interruption, cancellation while waiting, recovery after cancellation, native interaction takeover. Report: ModIntegration/speech-animation-probe.txt (game root). This verifies control flow; every bed/stair animation and prop transition has not been visually tested. SpeechAnimationProbe.cs is test-only and must never be shipped in the plugins payload.
+
+## Away-action acknowledgement
+
+SpeechWait.cs now wraps AIProcessRoutine (after input recognition, before LLM preparation) and ShowReply. Player requests during WildOpenWindow, WildCloseWindow, LeaveChairPreparing, LeaveChairGoSofa, LeaveChairGoFar or MoveLocation arm a one-shot acknowledgement. Background weather and supervision requests are excluded. A movement that starts while the response is being prepared is also handled.
+
+The existing configured TTS service prewarms Japanese `うん、ちょっと待ってね。` with the existing reference voice; Chinese subtitle is `嗯，稍等一下哦。`. The clip is cached in memory for this game session, respects TTS enable and the existing audio source's volume, and is destroyed at shutdown. The acknowledgement takes no body/mouth/gaze or native AI ownership. When the cache/service is not yet ready, it does not replay a stale acknowledgement after the action ends.
+
+LLM/TTS preparation continues during the native action. ShowReply holds the formal subtitle and audio until the acknowledgement ends and a safe supported activity resumes. These away-action waits have no 30-second audio-dropping cutoff; cancellation/native-interaction takeover clears the queue. Normal dialogue retains the previous 30-second safety bound. Formal subtitle is restored from ShowReply's argument, avoiding a race with the short acknowledgement text.
+
+Expanded runtime probe passed 17 assertions: previous nine plus action classification, successful real TTS cache generation (2.1 seconds of audio), background-message exclusion, acknowledgement without native ownership, one-shot/no-overlap behavior, queued reply on return, normal recovery, and cancellation of acknowledgement/queue. The away-state branch was simulated through the state-reader seam; the test did not force physical window or chair movement. No LLM request was made; only the configured local TTS service generated the fixed acknowledgement. Temporary probe must be removed after testing.

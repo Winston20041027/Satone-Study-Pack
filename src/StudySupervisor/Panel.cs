@@ -9,6 +9,7 @@ namespace StudySupervisor {
   Texture2D switchOn,switchOff,switchKnob; bool uiReady,positioned;
   Color ink=new Color(.92f,.93f,.98f),muted=new Color(.62f,.66f,.76f),accent=new Color(.69f,.64f,1f);
   const float PanelW=600,PanelH=648;
+  bool companionPage,confirmForget; Vector2 memoryScroll;string selectedMemory="",memoryEdit="",cityEdit="";
   WebCamTexture previewCamera; bool previewOpen,previewReady; float previewStarted;
   float cameraAvailableAt;
   WebCamTexture CreateCamera(string deviceName) {
@@ -27,7 +28,7 @@ namespace StudySupervisor {
    previewStarted=Time.realtimeSinceStartup;previewStatus="正在等待摄像头释放…";
   }
   void UpdatePreview() {
-   if(!panel || !cameraEnabled.Value) {if(previewOpen) StopPreview();return;}
+   if((!panel && !SettingsVisible) || !cameraEnabled.Value) {if(previewOpen) StopPreview();return;}
    if(!previewOpen) return;
    if(previewCamera==null && previewStarted>=0 && Time.realtimeSinceStartup>=cameraAvailableAt) {
     try {
@@ -116,11 +117,12 @@ namespace StudySupervisor {
    uiReady=true;
   }
   void OnGUI() {
+   if(!HudSceneReady) return;
    EnsureUI();
    var oldMatrix=GUI.matrix;var oldColor=GUI.color;var oldEnabled=GUI.enabled;
    try {
     if(!panel) {
-     if(enabled.Value && GUI.Button(new Rect(14,Screen.height-48,Math.Min(230,Screen.width-28),34),"聪音督学    ·    F6",buttonStyle)) panel=true;
+     if(settingsRoot==null && enabled.Value && GUI.Button(new Rect(14,Screen.height-48,Math.Min(230,Screen.width-28),34),"聪音督学    ·    F6",buttonStyle)) panel=true;
      return;
     }
     if(Event.current.type==EventType.KeyDown && Event.current.keyCode==KeyCode.Escape) {panel=false;Event.current.Use();return;}
@@ -142,9 +144,11 @@ namespace StudySupervisor {
    if(GUI.Button(area,new GUIContent("",name+"：点击切换"),GUIStyle.none)) changed(!value);
   }
   void DrawPanel(int id) {
+   if(companionPage) {DrawCompanion();return;}
    GUI.Label(new Rect(28,21,420,36),"聪音督学",titleStyle);
    GUI.Label(new Rect(29,62,490,24),"专注时每 "+Interval+" 秒回头巡查，正常时安静陪伴。",mutedStyle);
    if(GUI.Button(new Rect(528,22,44,34),"×",buttonStyle)) panel=false;
+   if(GUI.Button(new Rect(382,22,135,34),"记忆与天气",buttonStyle)) {StopPreview();companionPage=true;cityEdit=companion.City.Value;companion.RefreshList();}
    GUI.Box(new Rect(28,103,544,105),GUIContent.none,card);
    string badge=previewOpen?"本机预览":!enabled.Value?"已暂停":pending?"正在巡查":Working()?"巡查倒计时 "+Math.Max(0,(int)Math.Ceiling(nextCheck-Time.realtimeSinceStartup))+"s":"等待专注";
    GUI.Label(new Rect(46,119,320,27),enabled.Value?"安静陪伴，只在需要时提醒":"督学已停止",labelStyle);
@@ -190,6 +194,40 @@ namespace StudySupervisor {
    GUI.EndGroup();
    GUI.DragWindow(new Rect(0,0,520,90));
   }
-  void DisposeUI() {foreach(var t in uiTextures) if(t!=null) Destroy(t);uiTextures.Clear();if(uiFont!=null) Destroy(uiFont);uiReady=false;}
+  void DisposeUI() {ShowWindowSettings(true);if(settingsRoot!=null) Destroy(settingsRoot);if(settingsFont!=null) Destroy(settingsFont);foreach(var t in uiTextures) if(t!=null) Destroy(t);uiTextures.Clear();if(uiFont!=null) Destroy(uiFont);uiReady=false;}
+  void DrawCompanion() {
+   GUI.Label(new Rect(28,21,330,36),"聪音的记忆与日常",titleStyle);
+   if(GUI.Button(new Rect(382,22,135,34),"返回督学",buttonStyle)) companionPage=false;
+   if(GUI.Button(new Rect(528,22,44,34),"×",buttonStyle)) panel=false;
+   GUI.Label(new Rect(28,65,544,25),DateTimeOffset.Now.ToString("yyyy-MM-dd dddd HH:mm zzz")+" · 现实时间",mutedStyle);
+   CaptureCard(new Rect(28,103,264,96),"长期记忆","Mem0 · 本地保存，可纠正删除",companion.Memory.Value,delegate(bool v){companion.Memory.Value=v;if(!v) companion.Items.Clear();});
+   CaptureCard(new Rect(308,103,264,96),"现实天气","IP 近似城市 · Open-Meteo",companion.Weather.Value,delegate(bool v){companion.Weather.Value=v;});
+   GUI.Label(new Rect(28,209,544,30),companion.Status,smallStyle);
+   GUI.Label(new Rect(28,240,350,26),companion.WeatherStatus,mutedStyle);
+   if(GUI.Button(new Rect(397,237,175,32),companion.SmallTalk.Value?"天气闲聊：低频开启":"天气闲聊：关闭",buttonStyle)) companion.SmallTalk.Value=!companion.SmallTalk.Value;
+   cityEdit=GUI.TextField(new Rect(28,280,395,31),cityEdit,80,inputStyle);
+   if(GUI.Button(new Rect(435,280,137,31),"保存城市",buttonStyle)) companion.City.Value=cityEdit.Trim();
+   GUI.Label(new Rect(28,316,544,32),"城市留空使用 IP；代理可能定位不准。闲聊间隔 ≥4 小时、每天 ≤2 次，专注不打扰。",smallStyle);
+   GUI.Label(new Rect(28,354,300,26),"记住的事情",labelStyle);
+   GUI.enabled=companion.Memory.Value && !companion.UiBusy;
+   if(GUI.Button(new Rect(360,350,100,30),"刷新",buttonStyle)) companion.RefreshList();
+   if(GUI.Button(new Rect(470,350,102,30),confirmForget?"确认清空":"清空全部",dangerStyle)) {
+    if(confirmForget) {companion.Edit("","",true);confirmForget=false;selectedMemory="";memoryEdit="";} else confirmForget=true;
+   }
+   memoryScroll=GUI.BeginScrollView(new Rect(28,391,544,112),memoryScroll,new Rect(0,0,520,Math.Max(104,companion.Items.Count*48)));
+   for(int n=0;n<companion.Items.Count;n++) {
+    var item=companion.Items[n];string text=(string)item["text"]??"";
+    if(GUI.Button(new Rect(0,n*48,520,44),new GUIContent(text.Length>58?text.Substring(0,58)+"…":text,"来源："+(string)item["quote"]),buttonStyle)) {selectedMemory=(string)item["id"];memoryEdit=text;confirmForget=false;}
+   }
+   if(companion.Items.Count==0) GUI.Label(new Rect(8,15,490,65),"暂无记忆，或尚未刷新。和聪音聊过之后，她会后台整理你明确说过的信息。",mutedStyle);
+   GUI.EndScrollView();
+   memoryEdit=GUI.TextArea(new Rect(28,510,544,55),memoryEdit,500,inputStyle);
+   GUI.enabled=companion.Memory.Value && !companion.UiBusy && selectedMemory.Length>0;
+   if(GUI.Button(new Rect(28,577,264,34),"保存纠正",primaryStyle) && !string.IsNullOrWhiteSpace(memoryEdit)) companion.Edit(selectedMemory,memoryEdit,false);
+   if(GUI.Button(new Rect(308,577,264,34),"删除所选",dangerStyle)) {companion.Edit(selectedMemory,"",false);selectedMemory="";memoryEdit="";}
+   GUI.enabled=true;
+   GUI.Label(new Rect(28,622,544,19),"记忆提取/检索使用你的 API · IP 不保存 · 关闭游戏释放陪伴服务",smallStyle);
+   GUI.DragWindow(new Rect(0,0,370,60));
+  }
  }
 }

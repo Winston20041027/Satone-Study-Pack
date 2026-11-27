@@ -22,3 +22,4 @@ class AllowedLanguageBackend:
             # Keep original probabilities; do not inflate confidence after filtering.
             filtered.append(allowed)
         return filtered
+
