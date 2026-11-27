@@ -4,6 +4,16 @@
 
 ## 下载与安装
 
+### 完整离线版（约 11.6 GB）
+
+在 [Release](https://github.com/Winston20041027/Satone-Study-Pack/releases/tag/v0.3.0) 下载 `Satone-Study-Pack-Offline-0.3.0.zip.001` 至 `.006` **全部六卷**，放在同一个文件夹。使用 [7-Zip](https://www.7-zip.org/) 打开 `.001` 并解压，其余分卷会自动读取，**无需合并脚本**。
+
+解压到短路径（如 `D:\SatonePack`），退出游戏，双击 **一键安装.cmd**。安装语音选 `y`，使用包内语音环境与模型；建议预留约 45 GB 空间。各卷可按附件 `OFFLINE-SHA256SUMS.txt` 校验。缺卷或校验失败时重新下载对应分卷。
+
+离线指安装依赖齐全，不代表 AI 聊天／视觉模型在本地运行；这两项仍需自己的 OpenAI API 和网络。包内旧“本地交付”文字为制作时备注，以本页和 Release 附件 `OFFLINE-README.txt` 为准。
+
+### 小型联网安装器
+
 1. 前往 [Releases](https://github.com/Winston20041027/Satone-Study-Pack/releases/latest)，下载 **Satone-Study-Pack-0.3.0.zip**，完整解压到可写目录。
 2. 退出游戏，双击 **一键安装.cmd**（或 `Install.cmd`）。通常不需要管理员权限。
 3. 安装器自动寻找 Steam 游戏目录；找不到时选择包含 `Chill With You.exe` 的文件夹。
@@ -41,7 +51,7 @@
 - 识别语言限定中文、日语、英语，支持逐段自动判断；不保证所有句内混说都准确。
 - 优先 NVIDIA CUDA；未检测到 CUDA 时配置 CPU，速度可能较慢。
 - 环境单独放在游戏目录 `SatoneStudyPack-Voice`，不改动其他已有语音环境。
-- 语音参考文件由安装器从上游 AIChat 发布包取得，本仓库和 Release **不重新分发游戏音频**。
+- 联网版语音参考文件由安装器从上游 AIChat 发布包取得；完整离线分卷包含该上游包及参考语音。参考语音保留原始权利，不属于本仓库自有 MIT 代码。
 - 核心安装和真实游戏督学已验证；全新机器的大型语音下载与部署仍属预览功能。RTX 50 系列、非 NVIDIA GPU 和其他硬件组合未完成验证。
 
 不选择语音时可使用文字聊天和督学文字提醒。已有语音配置保持原样。现有音乐插件也会保留，本包不分发音乐文件或另装音乐插件。
