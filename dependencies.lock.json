@@ -1,5 +1,5 @@
 {
-  "version": "0.4.0",
+  "version": "0.4.1",
   "downloads": {
     "bepinex": {
       "url": "https://github.com/BepInEx/BepInEx/releases/download/v5.4.23.4/BepInEx_win_x64_5.4.23.4.zip",
@@ -33,5 +33,27 @@
     }
   },
   "payload_sha256": "b36557a8c5a25f675ce011820b2f9c7c3235284208c355f28473f2534fabc478",
-  "asr_backend": "funasr-nano"
+  "asr_backend": "funasr-nano",
+  "plugin_version": "0.4.0",
+  "environments": {
+    "voice": {
+      "id": "gsv-20250604-sherpa203-r1",
+      "runtime_folder": "GPT-SoVITS-v2pro-20250604"
+    },
+    "asr": {
+      "id": "funasr-nano-int8-20251230-r1",
+      "model_folder": "sherpa-onnx-funasr-nano-int8-2025-12-30"
+    },
+    "companion": {
+      "id": "mem0-2.2.1-py312-r1"
+    }
+  },
+  "legacy_offline": {
+    "release": "https://github.com/Winston20041027/Satone-Study-Pack/releases/tag/v0.4.0",
+    "voice_manifest_sha256": "8ad91c8692cf80ed223bc4e42e4ac0517600b594002115e37830171b45ffbd98",
+    "companion_manifest_sha256": "306f9dd075e214d8f7ae411a968b88a558089ae52465dd8ff0469e13ff4030a9",
+    "voice_id": "gsv-20250604-sherpa203-r1",
+    "asr_id": "funasr-nano-int8-20251230-r1",
+    "companion_id": "mem0-2.2.1-py312-r1"
+  }
 }

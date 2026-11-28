@@ -1,8 +1,9 @@
-param([int]$GameId=0)
+﻿param([int]$GameId=0)
 $ErrorActionPreference='Stop'
 $gameRoot=Split-Path $PSScriptRoot -Parent
 $gameExe=Join-Path $gameRoot 'Chill With You.exe'
-$marker=Join-Path $PSScriptRoot 'ready-0.4.0.json'
+$marker=Join-Path $PSScriptRoot 'environment.json'
+if(-not (Test-Path $marker)) {$marker=Join-Path $PSScriptRoot 'ready-0.4.0.json'}
 if(-not (Test-Path $marker)) {$marker=Join-Path $PSScriptRoot 'ready-0.3.0.json'}
 if(Test-Path $marker) {
  $ready=Get-Content $marker -Raw | ConvertFrom-Json

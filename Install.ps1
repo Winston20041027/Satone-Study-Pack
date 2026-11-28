@@ -1,4 +1,4 @@
-param([string]$GamePath,[string]$CachePath=(Join-Path $env:LOCALAPPDATA 'SatoneStudyPack/cache'),[switch]$WithVoice,[switch]$WithCompanion,[switch]$NoPrompt,[switch]$PlanOnly)
+﻿param([string]$GamePath,[string]$CachePath=(Join-Path $env:LOCALAPPDATA 'SatoneStudyPack/cache'),[switch]$WithVoice,[switch]$WithCompanion,[switch]$NoPrompt,[switch]$PlanOnly,[string]$DependencyPath,[switch]$RepairDependencies)
 $ErrorActionPreference='Stop'
 . "$PSScriptRoot/scripts/Installer.Core.ps1"
 if(-not $PSBoundParameters.ContainsKey('CachePath') -and (Test-Path "$PSScriptRoot/offline/dependencies")) {$CachePath=Join-Path $PSScriptRoot 'offline/dependencies'}
@@ -23,12 +23,12 @@ try {
  $manifest=Get-Content "$PSScriptRoot/dependencies.lock.json" -Raw | ConvertFrom-Json
  if((Get-FileHash "$PSScriptRoot/payload/StudySupervisor.dll").Hash -ine $manifest.payload_sha256) {throw 'Bundled plugin checksum mismatch. Download a fresh release.'}
  $apiKey=$null;$modelName=$null
- Write-Host "Satone Study Pack 0.4.0`nGame: $GamePath"
+ Write-Host "Satone Study Pack $($manifest.version)`nGame: $GamePath"
  Write-Host 'Existing mod files are backed up before replacement. Existing settings are retained.'
  if(-not $NoPrompt) {
   if((Read-Host 'Install here? [Y/n]') -match '^[nN]') {exit 0}
-  if(-not $WithVoice) {$WithVoice=(Read-Host 'Also install Japanese voice + Chinese/Japanese/English ASR? About 10 GB download, 30 GB free space recommended. [y/N]') -match '^[yY]'}
-  if(-not $WithCompanion) {$WithCompanion=(Read-Host 'Also install optional memory and weather service? Disabled until you enable it in settings. [y/N]') -match '^[yY]'}
+  if(-not $WithVoice -and !(Test-Path (Join-Path $GamePath 'SatoneStudyPack-Voice/run_api.bat'))) {$WithVoice=(Read-Host 'Also install Japanese voice + Chinese/Japanese/English ASR? First install needs about 10 GB, or an extracted offline dependency pack. [y/N]') -match '^[yY]'}
+  if(-not $WithCompanion -and !(Test-Path (Join-Path $GamePath 'SatoneStudyPack-Companion/service.py'))) {$WithCompanion=(Read-Host 'Also install optional memory and weather service? Disabled until you enable it in settings. [y/N]') -match '^[yY]'}
   if(-not (Test-Path (Join-Path $GamePath 'BepInEx/config/com.username.chillaimod.cfg'))) {
    Write-Host 'Optional: enter your own OpenAI API key locally (hidden). Enter skips; configure it in F9 later. No key is sent by the installer.'
    $secure=Read-Host -AsSecureString 'API key'
@@ -51,9 +51,9 @@ try {
  } elseif([Reflection.AssemblyName]::GetAssemblyName($core).Version.Major -ne 5) {throw 'This pack requires BepInEx 5 Mono. Existing loader was not changed.'}
  # Complete large optional downloads/setup before modifying the core installation.
  $voiceRoot=$null
- if($WithVoice) {
+ if($WithVoice -or (Test-Path (Join-Path $GamePath 'SatoneStudyPack-Voice/run_api.bat'))) {
   . "$PSScriptRoot/scripts/Voice.ps1"
-  $voiceRoot=Install-VoiceEnvironment $GamePath $CachePath $manifest (Join-Path $stage 'aichat') $PSScriptRoot
+  $voiceRoot=Install-VoiceEnvironment $GamePath $CachePath $manifest (Join-Path $stage 'aichat') $PSScriptRoot $DependencyPath $RepairDependencies
  }
  Start-InstallTransaction $GamePath
  try {
@@ -78,7 +78,7 @@ try {
   if($apiKey) {Set-PackConfig $chat '1. LLM' 'API_Key' $apiKey}
   if($modelName) {Set-PackConfig $chat '1. LLM' 'ModelName' $modelName}
   foreach($key in @('EnableTTS','LaunchTTSService')) {Set-PackConfig $chat '2. TTS' $key 'false' -OnlyMissing}
-  if($voiceRoot) {
+  if($voiceRoot -and $WithVoice) {
    foreach($key in @('EnableTTS','LaunchTTSService','QuitTTSServiceOnQuit')) {Set-PackConfig $chat '2. TTS' $key 'true'}
    Set-PackConfig $chat '2. TTS' 'TTS_Service_URL' 'http://127.0.0.1:9880'
    Set-PackConfig $chat '2. TTS' 'TTS_Service_Script_Path' (Join-Path $voiceRoot 'run_api.bat')
@@ -103,8 +103,8 @@ try {
   Undo-InstallTransaction
   throw
  } finally {$apiKey=$null}
- if($WithCompanion) {
-  & "$PSScriptRoot/scripts/Install-Companion.ps1" -GamePath $GamePath
+ if($WithCompanion -or (Test-Path (Join-Path $GamePath 'SatoneStudyPack-Companion/service.py'))) {
+  & "$PSScriptRoot/scripts/Install-Companion.ps1" -GamePath $GamePath -DependencyPath $DependencyPath -RepairDependencies:$RepairDependencies
  }
  Write-Host 'Start the game with Steam. F6: unified mod settings. F3: small window. Chat/voice buttons are in the game HUD.'
  Write-Host 'In F6, choose camera and/or screen, then enable supervision. Selected images are sent to api.openai.com and billed to your API account. All extended displays are included. Images are not saved by this plugin.'

@@ -1,4 +1,4 @@
-param([Parameter(Mandatory=$true)][string]$GamePath,[switch]$EnableForThisUser)
+﻿param([Parameter(Mandatory=$true)][string]$GamePath,[switch]$EnableForThisUser,[string]$DependencyPath,[switch]$RepairDependencies)
 $ErrorActionPreference='Stop'
 . "$PSScriptRoot/Installer.Core.ps1"
 Assert-Game $GamePath
@@ -6,18 +6,21 @@ $pack=Split-Path $PSScriptRoot -Parent
 $target=Resolve-InRoot $GamePath 'SatoneStudyPack-Companion'
 New-Item -ItemType Directory -Force $target | Out-Null
 $python=Join-Path $target 'runtime/python.exe'
-$offline=Join-Path $pack 'offline/companion'
-$offlineReady=Test-Path (Join-Path $offline 'files.sha256.json')
-if($offlineReady) {
- foreach($file in (Get-Content (Join-Path $offline 'files.sha256.json') -Raw | ConvertFrom-Json)) {
-  $source=Resolve-InRoot $offline $file.path
-  if((Get-FileHash -LiteralPath $source).Hash -ine $file.sha256) {throw ('Companion checksum failed: '+$file.path)}
-  $dest=Resolve-InRoot $target $file.path
-  New-Item -ItemType Directory -Force (Split-Path $dest) | Out-Null
-  Copy-Item -LiteralPath $source -Destination $dest -Force
- }
+ . "$PSScriptRoot/Dependency.Core.ps1"
+$manifest=Get-Content "$pack/dependencies.lock.json" -Raw | ConvertFrom-Json
+$markerPath=Join-Path $target 'environment.json'
+$marker=Read-DependencyMarker $markerPath
+$reuse=$false
+if(!$RepairDependencies -and (Test-Path $python)) {
+ if($marker -and $marker.PSObject.Properties['id']) {$reuse=$marker.id -eq $manifest.environments.companion.id}
+ elseif(!(Test-Path $markerPath)) {$reuse=(Test-Path (Join-Path $target 'service.py')) -and $manifest.environments.companion.id -eq $manifest.legacy_offline.companion_id}
 }
-if(-not (Test-Path $python)) {
+$offlineReady=$false
+if(!$reuse) {
+ $source=Get-DependencySource $pack $DependencyPath $manifest 'companion'
+ if($source){Copy-DependencyFiles $source $target 'companion';$offlineReady=$true}
+} else {Write-Host 'Reusing installed companion runtime; updating service scripts only.'}
+if(!$reuse -and !$offlineReady) {
  $archive=Join-Path $target 'python-3.12.10-embed-amd64.zip'
  Invoke-WebRequest 'https://www.python.org/ftp/python/3.12.10/python-3.12.10-embed-amd64.zip' -OutFile $archive -UseBasicParsing
  if((Get-FileHash $archive).Hash -ine '4acbed6dd1c744b0376e3b1cf57ce906f9dc9e95e68824584c8099a63025a3c3') {throw 'Python archive hash mismatch'}
@@ -27,13 +30,13 @@ if(-not (Test-Path $python)) {
  & $python (Join-Path $target 'get-pip.py') --disable-pip-version-check
  if($LASTEXITCODE -ne 0) {throw 'pip setup failed'}
 }
-if(-not $offlineReady) {
+if(-not $offlineReady -and !$reuse) {
  & $python -m pip install --disable-pip-version-check -r "$pack/src/Companion/requirements.lock.txt"
  if($LASTEXITCODE -ne 0) {throw 'Companion dependency installation failed'}
 }
 $env:MEM0_TELEMETRY='false'
-& $python -c "import mem0; import importlib.metadata; assert importlib.metadata.version('mem0ai') == '2.2.1'; print('Mem0 import verified')"
-if($LASTEXITCODE -ne 0) {throw 'Mem0 import verification failed'}
+Invoke-DependencyPython $python @("$pack/scripts/verify_environment.py",'companion',"$pack/src/Companion/requirements.lock.txt")
+@{id=$manifest.environments.companion.id;updated_by=$manifest.version} | ConvertTo-Json | Set-Content $markerPath -Encoding UTF8
 Start-InstallTransaction $GamePath
 try {
  Install-File "$pack/src/Companion/service.py" 'SatoneStudyPack-Companion/service.py'
