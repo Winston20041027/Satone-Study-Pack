@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections;
 using System.Diagnostics;
 using System.IO;
@@ -19,7 +19,8 @@ namespace StudySupervisor {
  public sealed class Companion : MonoBehaviour {
   internal static Companion Self;
   internal ConfigEntry<bool> Memory,Weather,SmallTalk;
-  internal ConfigEntry<string> City;
+  internal ConfigEntry<string> City,EmbeddingUrl,EmbeddingKey,EmbeddingModel;
+  internal ConfigEntry<int> EmbeddingDimensions;
   internal string Status="正在启动陪伴服务",WeatherStatus="天气未开启";
   internal JArray Items=new JArray();
   internal bool UiBusy;
@@ -28,10 +29,14 @@ namespace StudySupervisor {
   static bool passthrough;
   internal void Initialize(Plugin parent) {
    owner=parent;Self=this;started=lastInteraction=Time.realtimeSinceStartup;
-   Memory=parent.Config.Bind("Companion","LongTermMemory",false,"Mem0 长期记忆：本机存储，相关对话通过已配置的 OpenAI API 提取和检索。");
+   Memory=parent.Config.Bind("Companion","LongTermMemory",false,"Mem0 长期记忆：本机存储，相关对话通过已配置的兼容 API 提取和检索。");
    Weather=parent.Config.Bind("Companion","Weather",false,"允许通过公网 IP 查询近似城市及 Open-Meteo 天气；不会保存 IP。");
    SmallTalk=parent.Config.Bind("Companion","WeatherSmallTalk",false,"非专注时低频聊天气：至少4小时，最多每天2次，8点至23点之间。");
    City=parent.Config.Bind("Companion","CityOverride","","留空使用 IP 近似城市；代理定位不准时填写城市名。");
+   EmbeddingUrl=parent.Config.Bind("CompanionAPI","EmbeddingUrl","","嵌入 API 基础地址或 /embeddings 地址；留空沿用聊天。修改后重启游戏。");
+   EmbeddingKey=parent.Config.Bind("CompanionAPI","EmbeddingKey","","独立嵌入密钥；仅与聊天 API 基础地址相同时可留空。修改后重启游戏。");
+   EmbeddingModel=parent.Config.Bind("CompanionAPI","EmbeddingModel","","嵌入模型名称；仅 OpenAI 官方地址可自动使用 text-embedding-3-small。");
+   EmbeddingDimensions=parent.Config.Bind("CompanionAPI","EmbeddingDimensions",1536,"模型实际向量维度；只用于本机向量库，不强制给服务传 dimensions 参数。");
    patches=new Harmony("local.satone.companion");
    patches.Patch(AccessTools.Method(typeof(LLMClient),"SendLLMRequest"),prefix:new HarmonyMethod(typeof(Companion),"BeforeRequest"));
    UnityEngine.Debug.Log("[SatoneCompanion] Memory/time/weather bridge patched.");

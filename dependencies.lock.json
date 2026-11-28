@@ -1,5 +1,5 @@
 {
-  "version": "0.4.1",
+  "version": "0.5.0",
   "downloads": {
     "bepinex": {
       "url": "https://github.com/BepInEx/BepInEx/releases/download/v5.4.23.4/BepInEx_win_x64_5.4.23.4.zip",
@@ -32,9 +32,9 @@
       "file": "funasr-nano-int8.tar.bz2"
     }
   },
-  "payload_sha256": "b36557a8c5a25f675ce011820b2f9c7c3235284208c355f28473f2534fabc478",
+  "payload_sha256": "f57cfcda9e0d183031d518c8da795473cea823ca4ac0031176f31739139e84d6",
   "asr_backend": "funasr-nano",
-  "plugin_version": "0.4.0",
+  "plugin_version": "0.5.0",
   "environments": {
     "voice": {
       "id": "gsv-20250604-sherpa203-r1",

@@ -176,17 +176,25 @@ namespace StudySupervisor {
     var image=new GameObject("Frame",typeof(RectTransform),typeof(RawImage));image.transform.SetParent(nativePreviewBox.transform,false);nativePreview=image.GetComponent<RawImage>();nativePreview.raycastTarget=false;
     nativePreview.rectTransform.anchorMin=nativePreview.rectTransform.anchorMax=new Vector2(.5f,.5f);nativePreview.enabled=false;nativePreviewBox.SetActive(previewOpen);
     nativePreviewStatus=NativeText(settingsBody.transform,"预览只在本机显示；预览期间暂停巡查。",16,38);
+    NativeInput("视觉 API 地址（留空沿用聊天）",visionUrl.Value,0,delegate(string v){visionUrl.Value=v.Trim();Config.Save();});
+    NativeInput("视觉模型（留空沿用聊天）",model.Value,0,delegate(string v){model.Value=v.Trim();Config.Save();});
+    SecretApiInput("视觉密钥（空白不修改）",visionKey);
+    NativeToggle("视觉 JSON Object 参数",visionJsonMode.Value,delegate(bool v){visionJsonMode.Value=v;Config.Save();});
     NativeInput("这次想完成什么？",taskGoal.Value,180,delegate(string v){taskGoal.Value=v;goal=v;});
     NativeInput("巡查间隔（秒，至少 30）",Interval.ToString(),5,delegate(string v){int n;if(int.TryParse(v,out n)){minInterval.Value=Mathf.Clamp(n,30,3600);Cancel("巡查间隔已更新");}RenderSettingsPage();});
     NativeInput("语音提醒冷却（秒）",cooldown.Value.ToString(),5,delegate(string v){int n;if(int.TryParse(v,out n)) cooldown.Value=Mathf.Clamp(n,30,3600);RenderSettingsPage();});
-    NativeText(settingsBody.transform,"巡查画面发送至 OpenAI，按 API 计费；本机不保存截图。只有判断为分心时才提醒。",16,50);
+    NativeText(settingsBody.transform,"巡查画面发送至配置的视觉服务；本机不保存截图。模型须支持图片，只有判断分心时才提醒。",16,50);
    } else if(settingsPage==1) {
     NativeToggle("长期记忆",companion.Memory.Value,delegate(bool v){companion.Memory.Value=v;if(!v) companion.Items.Clear();});
     NativeToggle("现实天气",companion.Weather.Value,delegate(bool v){companion.Weather.Value=v;});
     NativeToggle("低频天气闲聊",companion.SmallTalk.Value,delegate(bool v){companion.SmallTalk.Value=v;});
     NativeInput("天气城市（留空使用 IP 近似定位）",companion.City.Value,80,delegate(string v){companion.City.Value=v.Trim();});
     NativeText(settingsBody.transform,"专注时不主动聊天气；闲聊至少间隔 4 小时，每天最多 2 次，没有合适话题就保持安静。",18,65);
-    NativeText(settingsBody.transform,"记忆与天气沿用现有 API。退出游戏后，陪伴与语音服务自动关闭。",18,60);
+    NativeText(settingsBody.transform,"记忆提取沿用聊天 API；嵌入服务可独立配置。修改后重启游戏生效。更换嵌入服务或模型会使用独立记忆库，原库保留。",18,80);
+    NativeInput("嵌入 API 地址（留空沿用聊天）",companion.EmbeddingUrl.Value,0,delegate(string v){companion.EmbeddingUrl.Value=v.Trim();Config.Save();});
+    NativeInput("嵌入模型（非 OpenAI 服务需要填写）",companion.EmbeddingModel.Value,0,delegate(string v){companion.EmbeddingModel.Value=v.Trim();Config.Save();});
+    SecretApiInput("嵌入密钥（空白不修改）",companion.EmbeddingKey);
+    NativeInput("嵌入模型向量维度",companion.EmbeddingDimensions.Value.ToString(),6,delegate(string v){int n;if(int.TryParse(v,out n)&&n>0&&n<=65536){companion.EmbeddingDimensions.Value=n;Config.Save();}});
    } else {
     NativeButton(settingsBody.transform,"刷新记忆",delegate {companion.RefreshList();}).interactable=companion.Memory.Value && !companion.UiBusy;
     nativeMemoryBusy=companion.UiBusy;memorySignature=companion.Items.ToString();int pages=Math.Max(1,(companion.Items.Count+3)/4);memoryPage=Mathf.Clamp(memoryPage,0,pages-1);
@@ -203,6 +211,11 @@ namespace StudySupervisor {
     NativeButton(settingsBody.transform,"删除所选记忆",delegate {companion.Edit(selectedMemory,"",false);selectedMemory="";memoryEdit="";RenderSettingsPage();}).interactable=canEdit;
     NativeButton(settingsBody.transform,confirmForget?"再次点击，确认清空全部记忆":"清空全部记忆…",delegate {if(confirmForget){companion.Edit("","",true);confirmForget=false;selectedMemory="";memoryEdit="";}else confirmForget=true;RenderSettingsPage();}).interactable=companion.Memory.Value && !companion.UiBusy;
    }
+  }
+  void SecretApiInput(string label,BepInEx.Configuration.ConfigEntry<string> setting) {
+   var input=NativeInput(label,"",0,delegate(string ignored){});input.contentType=InputField.ContentType.Password;input.characterLimit=2048;
+   NativeButton(settingsBody.transform,string.IsNullOrEmpty(setting.Value)?"保存密钥":"替换已配置密钥",delegate {if(!string.IsNullOrWhiteSpace(input.text)){setting.Value=input.text.Trim();Config.Save();input.text="";}});
+   NativeButton(settingsBody.transform,"清除独立密钥，符合条件时沿用聊天密钥",delegate {setting.Value="";Config.Save();input.text="";});
   }
  }
 }

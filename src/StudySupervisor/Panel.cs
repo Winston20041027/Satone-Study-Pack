@@ -189,7 +189,7 @@ namespace StudySupervisor {
     enabled.Value=!enabled.Value;Cancel(enabled.Value?"已开启，专注期间定时巡查":"已停止，摄像头已释放");
    }
    GUI.enabled=true;
-   GUI.Label(new Rect(28,602,544,19),previewOpen?"预览仅本机显示 · 预览期间暂停巡查 · 关闭面板释放摄像头":!any?"请选择至少一种巡查方式。":"画面发送至 OpenAI · 按 API 计费 · 本机不保存截图",smallStyle);
+   GUI.Label(new Rect(28,602,544,19),previewOpen?"预览仅本机显示 · 预览期间暂停巡查 · 关闭面板释放摄像头":!any?"请选择至少一种巡查方式。":"画面发送至配置的视觉服务 · 按 API 计费 · 本机不保存截图",smallStyle);
    GUI.Label(new Rect(28,624,544,17),"F6 / Esc 关闭面板     ·     拖动标题栏移动窗口",smallStyle);
    GUI.EndGroup();
    GUI.DragWindow(new Rect(0,0,520,90));

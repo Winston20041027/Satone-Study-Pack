@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
@@ -35,6 +35,7 @@ namespace StudySupervisor {
     var saver=AccessTools.Method(plugin.GetType(),"TrySaveConfig");
     if(setter==null || saver==null) {aiNotice="当前 AIChat 版本没有兼容的设置接口，未修改。";return false;}
     // AIChat validates ranges and updates runtime audio/UI/call state itself.
+    if(entry.Definition.Key=="API_URL") value=CompatibleApi.ChatUrl(value);
     object[] args={entry.Definition.Key,value,null};
     if(!(bool)setter.Invoke(plugin,args)) {aiNotice="保存失败：请检查输入格式或数值范围。";return false;}
     object[] saveArgs={null};

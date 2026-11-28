@@ -13,7 +13,7 @@ try {
  if($PlanOnly) {
   if(-not (Test-Path (Join-Path $GamePath 'Chill With You.exe'))) {throw 'Game folder not found.'}
   Write-Host "Plan only: $GamePath"
-  Write-Host 'Install BepInEx 5 (if missing), AIChat 1.11.0, iGPUSavior 1.9.3, StudySupervisor 0.4.0.'
+  Write-Host 'Install BepInEx 5 (if missing), AIChat 1.11.0, iGPUSavior 1.9.3, StudySupervisor 0.5.0.'
   Write-Host 'Preserve existing configuration; new supervision/camera/screen settings are OFF.'
   Write-Host "Optional voice download: $WithVoice. No files changed."
   exit 0
@@ -107,6 +107,6 @@ try {
   & "$PSScriptRoot/scripts/Install-Companion.ps1" -GamePath $GamePath -DependencyPath $DependencyPath -RepairDependencies:$RepairDependencies
  }
  Write-Host 'Start the game with Steam. F6: unified mod settings. F3: small window. Chat/voice buttons are in the game HUD.'
- Write-Host 'In F6, choose camera and/or screen, then enable supervision. Selected images are sent to api.openai.com and billed to your API account. All extended displays are included. Images are not saved by this plugin.'
+ Write-Host 'In F6, choose camera and/or screen, then enable supervision. Selected images are sent to your configured vision API provider and may incur charges. All extended displays are included. Images are not saved by this plugin.'
  Write-Host 'Local config/backups may contain your key. Never upload them. The installer never uploads your files.'
 } catch {Write-Host ('Install failed: '+$_.Exception.Message) -ForegroundColor Red;exit 1}
