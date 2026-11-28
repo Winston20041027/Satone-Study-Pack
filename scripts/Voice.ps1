@@ -32,7 +32,7 @@ function Install-VoiceEnvironment($GamePath,$CachePath,$Manifest,$AIChatStage,$P
   & $python -m pip install --disable-pip-version-check --no-deps faster-whisper==1.1.1 ctranslate2==3.24.0 sherpa-onnx==2.0.3 sherpa-onnx-core==2.0.3 | Out-Host
   if($LASTEXITCODE -ne 0) {throw 'Voice Python dependency install failed. Retry the installer.'}
  }
- & $python -c 'import torch, faster_whisper, ctranslate2, av, onnxruntime, sherpa_onnx; print("Voice imports OK")' | Out-Host
+ & $python -c "import torch, faster_whisper, ctranslate2, av, onnxruntime, sherpa_onnx; print('Voice imports OK')" | Out-Host
  if($LASTEXITCODE -ne 0) {throw 'Voice dependency check failed; no success marker written.'}
  $models=Join-Path $voice 'models/sherpa-onnx-funasr-nano-int8-2025-12-30'
  if(-not $offlineReady) {

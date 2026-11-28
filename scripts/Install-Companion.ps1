@@ -32,7 +32,7 @@ if(-not $offlineReady) {
  if($LASTEXITCODE -ne 0) {throw 'Companion dependency installation failed'}
 }
 $env:MEM0_TELEMETRY='false'
-& $python -c 'import mem0; import importlib.metadata; assert importlib.metadata.version("mem0ai") == "2.2.1"; print("Mem0 import verified")'
+& $python -c "import mem0; import importlib.metadata; assert importlib.metadata.version('mem0ai') == '2.2.1'; print('Mem0 import verified')"
 if($LASTEXITCODE -ne 0) {throw 'Mem0 import verification failed'}
 Start-InstallTransaction $GamePath
 try {
